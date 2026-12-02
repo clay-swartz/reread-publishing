@@ -33,14 +33,21 @@ const janineFrom=path.join(root,'steelebird/partners/janine-jensen-ch7p4q/index.
 const janineOut=path.join(dist,'partners/janine-jensen-ch7p4q/index.html');
 await fs.mkdir(path.dirname(janineOut),{recursive:true});
 await fs.copyFile(janineFrom,janineOut);
+const helenFrom=path.join(root,'steelebird/partners/helen-edwards-her8m6q2/index.html');
+const helenOut=path.join(dist,'partners/helen-edwards-her8m6q2/index.html');
+await fs.mkdir(path.dirname(helenOut),{recursive:true});
+await fs.copyFile(helenFrom,helenOut);
+
 // Fail the build if a catalog page references an asset that was not published.
-const janineHtml=await fs.readFile(janineOut,'utf8');
+for(const catalogOut of [janineOut,helenOut]){
+const janineHtml=await fs.readFile(catalogOut,'utf8');
 for(const match of janineHtml.matchAll(/(?:href|src)="(\/steelebird\/catalog-components\.(?:css|js))(?:\?[^"]*)?"/g)){
  const output=path.join(dist,match[1].slice(1));
  if(!(await fs.stat(output)).isFile())throw Error('Missing catalog component: '+output);
 }
 for(const asset of ['catalog-components.css','catalog-components.js']){
  if(!janineHtml.includes('/steelebird/'+asset))throw Error('Catalog component link missing: '+asset);
+}
 }
 const asset=await fs.stat(path.join(dist,'endpapers/collection/03-ebony-marble.webp'));
 if(asset.size<10000)throw Error('Endpaper asset is missing');
