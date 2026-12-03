@@ -38,6 +38,11 @@ const helenOut=path.join(dist,'partners/helen-edwards-her8m6q2/index.html');
 await fs.mkdir(path.dirname(helenOut),{recursive:true});
 await fs.copyFile(helenFrom,helenOut);
 
+const marianneFrom=path.join(root,'steelebird/partners/marianne-gunn-oconnor-f8w2k9v6/index.html');
+const marianneOut=path.join(dist,'partners/marianne-gunn-oconnor-f8w2k9v6/index.html');
+await fs.mkdir(path.dirname(marianneOut),{recursive:true});
+await fs.copyFile(marianneFrom,marianneOut);
+
 // Fail the build if a catalog page references an asset that was not published.
 for(const catalogOut of [janineOut,helenOut]){
 const janineHtml=await fs.readFile(catalogOut,'utf8');
