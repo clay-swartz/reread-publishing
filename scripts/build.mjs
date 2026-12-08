@@ -14,7 +14,7 @@ if(bestBoyCover.length<15000||bestBoyCover[0]!==255||bestBoyCover[1]!==216)throw
 const darkCover=await fs.readFile(path.join(dist,'covers/dark-liquid-skies.webp'));
 if(darkCover.toString('ascii',0,4)!=='RIFF'||darkCover.toString('ascii',8,12)!=='WEBP'||(darkCover.readUInt16LE(26)&0x3fff)!==360||(darkCover.readUInt16LE(28)&0x3fff)!==549)throw Error('Dark Liquid Skies cover missing or incorrect dimensions');
 await fs.mkdir(path.join(dist,'steelebird'),{recursive:true});
-for(const asset of ['steelebird.css','components.css','steelebird.js','forms.js','catalog-components.css','catalog-components.js']) await fs.copyFile(path.join(root,'steelebird',asset),path.join(dist,'steelebird',asset));
+for(const asset of ['steelebird.css','components.css','steelebird.js','forms.js','catalog-components.css','catalog-components.js','portal-components.css']) await fs.copyFile(path.join(root,'steelebird',asset),path.join(dist,'steelebird',asset));
 for(const route of ['','about','submissions','contact','pattern-review','bigfiles']){
  const from=path.join(root,'steelebird',route,'index.html');
  const out=path.join(dist,route,'index.html');
