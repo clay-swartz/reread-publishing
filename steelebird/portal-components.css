@@ -1,0 +1,18 @@
+/* Shared Steelebird portal components. Assignment / structured detail block.
+   The component accepts a heading, an arbitrary list of short fields, and
+   an arbitrary list of long-text fields. No artist-specific styling. */
+.sb-detail-component{margin:0 0 38px;color:var(--ink,#172348)}
+.sb-detail-component__title{font:700 25px/1.2 var(--body,"Space Grotesk",Arial,sans-serif);letter-spacing:-.04em;margin:0 0 12px}
+.sb-detail-component__panel{background:var(--panel,#eee7dc);border:1px solid var(--line,#d9d1c5);border-radius:9px;overflow:hidden}
+.sb-detail-component__fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:16px 20px;gap:0}
+.sb-detail-component__field{min-width:0;padding:0 16px;border-left:1px solid var(--line,#d9d1c5)}
+.sb-detail-component__field:first-child{padding-left:0;border-left:0}
+.sb-detail-component__field:last-child{padding-right:0}
+.sb-detail-component__label{display:block;color:var(--muted,#596276);font-size:12px;font-weight:500;line-height:1.4;margin:0 0 4px}
+.sb-detail-component__value{font-size:15px;font-weight:600;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.sb-detail-component__body{background:var(--white,#fffcf7);border-top:1px solid var(--line,#d9d1c5);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:16px 20px}
+.sb-detail-component__text{min-width:0}
+.sb-detail-component__text h3{font:600 14px/1.4 var(--body,"Space Grotesk",Arial,sans-serif);letter-spacing:0;margin:0 0 6px}
+.sb-detail-component__text p{font-size:13.5px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+@media(max-width:760px){.sb-detail-component__fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0;padding:14px}.sb-detail-component__field{padding:0 12px}.sb-detail-component__field:nth-child(odd){padding-left:0;border-left:0}.sb-detail-component__body{grid-template-columns:1fr;gap:12px;padding:14px}.sb-detail-component__text+.sb-detail-component__text{border-top:1px solid var(--line,#d9d1c5);padding-top:12px}.sb-detail-component__title{font-size:23px}}
+@media print{.sb-detail-component{break-inside:avoid}.sb-detail-component__panel,.sb-detail-component__body{background:white}}
