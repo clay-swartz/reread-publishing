@@ -4,6 +4,10 @@
   "framework": null,
   "rewrites": [
     {
+      "source": "/review/susan-ramer-hunter-k8w4q2/agreement.pdf",
+      "destination": "https://uymwsivcgtapckzjoywk.supabase.co/functions/v1/steelebird-hunter-agreement-pdf"
+    },
+    {
       "source": "/review/tuyo",
       "destination": "https://uymwsivcgtapckzjoywk.supabase.co/functions/v1/steelebird-contract-review"
     },
@@ -29,6 +33,31 @@
     }
   ],
   "headers": [
+    {
+      "source": "/review/susan-ramer-hunter-k8w4q2/agreement.pdf",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/pdf"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=Steelebird-Run-From-the-Hunter-Agreement.pdf"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
     {
       "source": "/review/tuyo",
       "headers": [
@@ -132,6 +161,10 @@
     {
       "source": "/review/susan-ramer-hunter-k8w4q2",
       "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/html; charset=utf-8"
+        },
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
