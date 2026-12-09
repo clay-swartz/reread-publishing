@@ -53,6 +53,11 @@ const chrisOut=path.join(dist,'partners/chris-allen-dylan-6m9q4v2k/index.html');
 await fs.mkdir(path.dirname(chrisOut),{recursive:true});
 await fs.copyFile(chrisFrom,chrisOut);
 
+const transatlanticFrom=path.join(root,'steelebird/partners/transatlantic-agency-8q6m4v2k/index.html');
+const transatlanticOut=path.join(dist,'partners/transatlantic-agency-8q6m4v2k/index.html');
+await fs.mkdir(path.dirname(transatlanticOut),{recursive:true});
+await fs.copyFile(transatlanticFrom,transatlanticOut);
+
 // Fail the build if a catalog page references an asset that was not published.
 for(const catalogOut of [janineOut,helenOut]){
 const janineHtml=await fs.readFile(catalogOut,'utf8');
