@@ -63,6 +63,11 @@ const oliverOut=path.join(dist,'partners/oliver-munday-literary-7q4m8c2v/index.h
 await fs.mkdir(path.dirname(oliverOut),{recursive:true});
 await fs.copyFile(oliverFrom,oliverOut);
 
+const lineFrom=path.join(root,'steelebird/partners/niall-bourke-line-9m4q7c2v/index.html');
+const lineOut=path.join(dist,'partners/niall-bourke-line-9m4q7c2v/index.html');
+await fs.mkdir(path.dirname(lineOut),{recursive:true});
+await fs.copyFile(lineFrom,lineOut);
+
 // Fail the build if a catalog page references an asset that was not published.
 for(const catalogOut of [janineOut,helenOut]){
 const janineHtml=await fs.readFile(catalogOut,'utf8');
