@@ -17,3 +17,36 @@
 .sb-detail-component__text p{font-size:13.5px;line-height:1.5;margin:0;overflow-wrap:anywhere}
 @media(max-width:760px){.sb-detail-component__fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0;padding:14px}.sb-detail-component__field{padding:0 12px}.sb-detail-component__field:nth-child(odd){padding-left:0;border-left:0}.sb-detail-component__body{grid-template-columns:1fr;gap:12px;padding:14px}.sb-detail-component__text+.sb-detail-component__text{border-top:1px solid var(--line,#d9d1c5);padding-top:12px}.sb-detail-component__title{font-size:23px}}
 @media print{.sb-detail-component{break-inside:avoid}.sb-detail-component__panel,.sb-detail-component__body{background:white}}
+
+/* Shared artist portal presentation. Scoped to cover briefs; existing agency
+   and contract portals retain their own layouts. */
+body.artist-portal{--panel:#edf0fb;--body:"Space Grotesk",Arial,sans-serif}
+.artist-portal .sb-partner-hero{margin:0;background:#172348 linear-gradient(105deg,rgba(12,23,47,.77),rgba(12,23,47,.35));background-image:linear-gradient(105deg,rgba(12,23,47,.77),rgba(12,23,47,.35)),url('/endpapers/collection/03-ebony-marble.webp');background-size:cover;background-position:center;color:#fffaf2}
+.artist-portal .sb-partner-hero-inner{width:min(1160px,calc(100% - 2*clamp(20px,5vw,76px)));margin:auto;display:flex;align-items:center;min-height:clamp(155px,16vw,218px);padding-block:clamp(32px,4.5vw,55px)}
+.artist-portal .sb-partner-hero h1{font-size:clamp(38px,5.1vw,65px);letter-spacing:-.065em;line-height:1.1;margin:0;font-weight:700}
+.artist-portal .sb-partner-hero h1 em{color:#a9bfff;font-style:normal}
+.artist-portal .page.artist-page{padding-top:clamp(25px,3.2vw,40px)}
+.artist-portal .artist-page .refined-overview{margin:0 0 30px}
+.artist-portal .artist-page .refined-overview .brief-opening{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3.7vw,44px);align-items:start;margin:0}
+.artist-portal .artist-page .refined-overview .intro{align-self:start;max-width:510px;padding:0;margin:0}
+.artist-portal .artist-page .refined-overview .intro p{font-size:clamp(16px,1.5vw,19px);line-height:1.55;margin:0 0 15px}
+.artist-portal .artist-page .refined-overview .intro p:last-child{margin-bottom:0}
+.artist-portal .artist-page .refined-overview .compact-book{display:grid;grid-template-columns:103px minmax(0,1fr);gap:16px;align-items:center;margin:0;padding:16px;background:#edf0fb;border:1px solid #ccd4e3;border-radius:4px;min-width:0}
+.artist-portal .artist-page .compact-book h2{font-size:24px;line-height:1.12;margin:0 0 5px;color:#172348}
+.artist-portal .artist-page .compact-book .book-byline{font-size:13px;font-weight:600;margin:0 0 4px;color:#172348}
+.artist-portal .artist-page .compact-book .book-facts{font-size:12px;color:#596276;margin:0 0 9px}
+.artist-portal .artist-page .compact-book img{display:block;width:100%;height:auto;max-height:175px;object-fit:contain}
+.artist-portal .artist-page .compact-book p:last-child{font-size:13.5px;line-height:1.48;margin:0}
+.artist-portal .artist-page .refined-overview>.sb-detail-component{margin:30px 0 0}
+.artist-portal .artist-page .sb-detail-component__panel{background:#edf0fb;border-color:#ccd4e3;border-radius:4px}
+.artist-portal .artist-page .sb-detail-component__field,.artist-portal .artist-page .sb-detail-component__body,.artist-portal .artist-page .sb-detail-component__text{border-color:#ccd4e3}
+.artist-portal .artist-page .sb-detail-component__value{color:#172348}
+.artist-portal .artist-page .button{background:#365c78;border-radius:3px}.artist-portal .artist-page .button:hover{background:#29465d}
+.artist-portal .artist-page .subcard,.artist-portal .artist-page .cover-card,.artist-portal .artist-page .history-slide{background:var(--white);border-color:var(--line);border-radius:4px}
+.artist-portal .artist-page .subcard h3,.artist-portal .artist-page .cover-copy h3{color:#172348}
+.artist-portal .artist-page .gallery-panel{background:#f0ece4;border-color:var(--line);border-radius:4px}
+.artist-portal .artist-page .cover-frame{background:#e7e0d5}
+.artist-portal>.sb-portal-header .header-contact,.artist-portal>.sb-portal-header .header-contact strong,.artist-portal>.sb-portal-header .header-contact a{font-weight:400;color:#172348}
+.artist-portal .artist-page .cover-gallery{margin-bottom:36px}
+@media(max-width:760px){.artist-portal .sb-partner-hero-inner{min-height:140px}.artist-portal .sb-partner-hero h1{font-size:clamp(36px,8vw,48px)}.artist-portal .artist-page .refined-overview .brief-opening{grid-template-columns:1fr;gap:20px}.artist-portal .artist-page .refined-overview .intro{max-width:none}.artist-portal .artist-page .refined-overview .intro p{font-size:16px}.artist-portal .artist-page .refined-overview .compact-book{grid-template-columns:84px minmax(0,1fr);gap:13px;padding:12px}.artist-portal .artist-page .compact-book h2{font-size:21px}.artist-portal .artist-page .refined-overview{margin-bottom:26px}}
+@media print{.artist-portal .sb-partner-hero{background:none;color:#172348}.artist-portal .sb-partner-hero h1 em{color:#172348}.artist-portal .sb-partner-hero-inner{min-height:0;padding:15px 0}}
