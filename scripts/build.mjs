@@ -241,6 +241,32 @@ await fs.mkdir(johnAssets,{recursive:true});
 let johnHTML=await fs.readFile(path.join(root,'steelebird/partners/john-ryan-8m4q7v2k/index.html'),'utf8');
 const johnReport=[];
 const johnTags=[...johnHTML.matchAll(/<img\b[^>]*>/g)].map(x=>x[0]).filter(t=>/\bsrc="https:\/\//.test(t));
+// Fetch authentic screenshots from Apple's public product listings, not generated interface mockups.
+const johnAppScreens=new Map();
+async function appScreens(id){
+ if(!johnAppScreens.has(id))johnAppScreens.set(id,(async()=>{
+  const headers={'user-agent':'Mozilla/5.0','accept':'application/json,text/html,*/*'};
+  try{
+   const res=await fetch('https://itunes.apple.com/lookup?id='+id+'&country=us',{headers,signal:AbortSignal.timeout(9500)});
+   if(res.ok){const obj=await res.json(),app=obj.results?.find(x=>String(x.trackId)===id);const urls=app?.screenshotUrls||[];if(urls.length>=2)return urls;}
+  }catch(e){}
+  // App Store HTML includes the real screenshots in its picture/source tags.
+  try{
+   const res=await fetch('https://apps.apple.com/us/app/id'+id,{headers,signal:AbortSignal.timeout(9500)});
+   if(res.ok){
+    const html=await res.text(),urls=[];
+    for(const m of html.matchAll(/https:\/\/[^"\s<>]+\.mzstatic\.com\/image\/thumb\/[^"\s<>]+/g)){
+     const u=decodeHTML(m[0]).replace(/\\u002F/g,'/').replace(/\\u0026/g,'&');
+     if(!/Screenshot|AppScreenshot|PurpleSource/i.test(u))continue;
+     if(/\d+x\d+[a-z]*\.(?:webp|jpg|png)/i.test(u)&&!urls.includes(u))urls.push(u);
+    }
+    return urls;
+   }
+  }catch(e){}
+  return [];
+ })());
+ return johnAppScreens.get(id);
+}
 const johnReplacements=await Promise.all(johnTags.map(async(tag,i)=>{
  const src=decodeHTML(tag.match(/\bsrc="([^"]+)"/)[1]),alt=decodeHTML(tag.match(/\balt="([^"]+)"/)?.[1]||'image');
  const fileBase=String(i+1).padStart(2,'0')+'-'+alt.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,48);
@@ -249,7 +275,10 @@ const johnReplacements=await Promise.all(johnTags.map(async(tag,i)=>{
  let input;
  if(cached)input=await fs.readFile(path.join(natalieAssets,cached.file));
  else{
-  const urls=tag.includes('data-page-image')?await pageImages(src):[src];
+  const appId=tag.match(/data-app-id="(\d+)"/)?.[1];
+  const shotIndex=Number(tag.match(/data-shot-index="(\d+)"/)?.[1]||0);
+  const screenshots=appId?await appScreens(appId):[];
+  const urls=appId?(screenshots[shotIndex]?[screenshots[shotIndex]]:[]):tag.includes('data-page-image')?await pageImages(src):[src];
   for(const url of urls){try{const found=await downloadImage(url);input=found.b;break}catch(e){}}
   if(!input)throw Error('No image available');
  }
