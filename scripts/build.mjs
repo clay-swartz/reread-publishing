@@ -81,7 +81,7 @@ const decodeHTML=s=>s.replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace
 const imageHeaders={'user-agent':'Mozilla/5.0 (compatible; Steelebird asset build)','accept':'image/jpeg,image/png,image/webp,image/gif,image/avif,image/*;q=0.8,*/*;q=0.5'};
 const alternativePages={
  'Line, existing edition':['https://tramppress.com/product/line/'],
- 'Tasmakat':['https://www.fantasticfiction.com/n/rachel-neumeier/tasmakat.htm','https://www.abebooks.com/9798386597498/Tasmakat-Neumeier-Rachel/plp'],
+ 'Tasmakat':['https://www.goodreads.com/book/show/100183616-tasmakat','https://www.fantasticfiction.com/n/rachel-neumeier/tasmakat.htm','https://www.abebooks.com/9798386597498/Tasmakat-Neumeier-Rachel/plp'],
  'The Bentway':['https://significantother.ca/work/igniting-the-urban-imagination','https://rgd.ca/articles/significant-other-develops-a-future-ready-website-for-the-bentway'],
  'Raw Signal Group':['https://significantother.ca/work/built-to-build-better-bosses/','https://officebureau.ca/work/built-to-build-better-bosses/'],
  'Tidings: An Anthology of New Irish Christmas Stories, existing edition':['https://www.lilliputpress.ie/products/tidings-an-anthology-of-new-irish-christmas-stories'],
@@ -166,6 +166,18 @@ async function cacheWorker(){
 }
 await Promise.all(Array.from({length:8},cacheWorker));
 for(const [oldTag,newTag] of replacements)natalieHTML=natalieHTML.replace(oldTag,newTag);
+// Do not leave failed external requests on the mobile page; keep a labeled slot for an unavailable book cover.
+for(const a of assetReport.filter(x=>x.status==='remote-fallback')){
+ if(a.alt==='Tasmakat'){
+  natalieHTML=natalieHTML.replace(/<img\b[^>]*alt="Tasmakat"[^>]*>/,'<span class="unavailable-volume">Tasmakat</span>');
+ }
+}
+// If the two Bentway assets are identical, retain the homepage example only.
+const bentway=assetReport.filter(x=>x.alt==='The Bentway'&&x.status==='local');
+if(bentway.length===2&&(await fs.readFile(path.join(natalieAssets,bentway[0].file))).equals(await fs.readFile(path.join(natalieAssets,bentway[1].file)))){
+ natalieHTML=natalieHTML.replace(/<article class="visual-card">(?:(?!<\/article>)[\s\S])*?<h4>The Bentway<\/h4><p>Editorial &amp; event pages<\/p>(?:(?!<\/article>)[\s\S])*?<\/article>/,'');
+}
+natalieHTML=natalieHTML.replace('</style>','.unavailable-volume{flex:1;min-width:0;align-self:center;display:grid;place-items:center;height:70px;background:#dce3f4;color:#172348;overflow-wrap:anywhere;font-size:10px;line-height:1.15;text-align:center;padding:3px}</style>');
 natalieHTML=natalieHTML.replace(/<img\b[^>]*>/g,(t,i)=>t.replace(/\sloading="(?:lazy|eager)"/g,'').replace(/>$/, ' loading="'+(i<10000?'eager':'lazy')+'" decoding="async">'));
 natalieHTML=natalieHTML.replace("document.querySelectorAll('.visual-frame img,.book-img img').forEach(img=>{const fail=()=>{img.parentElement.classList.add('broken');img.remove()};img.addEventListener('error',fail,{once:true});if(img.complete&&!img.naturalWidth)fail()});", "document.querySelectorAll('main img').forEach(img=>{const fail=()=>{const parent=img.parentElement;if(parent.classList.contains('broken'))return;parent.classList.add('broken');if(parent.classList.contains('designer-intro')){parent.classList.remove('has-portrait');img.hidden=true;return;}img.style.display='none';if(!parent.querySelector('.fallback')){const span=document.createElement('span');span.className='fallback';span.textContent=img.alt;parent.appendChild(span);}};img.addEventListener('error',fail,{once:true});if(img.complete&&img.naturalWidth===0&&img.loading!=='lazy')fail();});");
 natalieHTML=natalieHTML.replace('</style>','.spot-covers figure.broken,.trilogy-covers.broken{min-height:90px}.spot-covers .fallback,.trilogy-covers .fallback{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.headshot[hidden]{display:none}.track{-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}</style>');
