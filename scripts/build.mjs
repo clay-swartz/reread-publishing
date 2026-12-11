@@ -75,8 +75,25 @@ await fs.copyFile(natalieFrom,natalieOut);
 const sharp=(await import('sharp')).default;
 // Match the portal's existing endpaper, navy and cream identity.
 const previewPattern=await sharp(path.join(dist,'endpapers/collection/03-ebony-marble.webp')).resize(1200,630,{fit:'cover'}).png().toBuffer();
-const previewOverlay=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#172348" opacity=".28"/><rect x="150" y="106" width="900" height="418" rx="5" fill="#fffaf2"/><rect x="166" y="122" width="868" height="386" rx="2" fill="none" stroke="#172348" stroke-width="2"/><text x="600" y="350" font-family="Arial, DejaVu Sans, sans-serif" font-weight="bold" font-size="138" letter-spacing="-8" text-anchor="middle" fill="#365d9b">Steelebird</text><path d="M510 396H690" stroke="#172348" stroke-width="2"/><rect x="594" y="390" width="12" height="12" fill="#d52d3a"/></svg>');
-await sharp(previewPattern).composite([{input:previewOverlay}]).jpeg({quality:87,mozjpeg:true}).toFile(path.join(path.dirname(natalieOut),'share-preview.jpg'));
+// Exact approved website wordmark: Space Grotesk Bold, -.075em tracking, #365d9b.
+// Convert glyphs to paths so the renderer cannot silently substitute another typeface.
+const fontkit=await import('fontkit');
+const wordmarkFont=fontkit.create(await fs.readFile(path.join(root,'node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2')));
+const wordmarkRun=wordmarkFont.layout('Steelebird');
+const wordmarkScale=138/wordmarkFont.unitsPerEm;
+const wordmarkTrack=-.075*138;
+let glyphX=0,glyphMin=Infinity,glyphMax=-Infinity;
+const wordmarkPaths=wordmarkRun.glyphs.map((glyph,i)=>{
+ const pos=wordmarkRun.positions[i], x=glyphX+pos.xOffset*wordmarkScale;
+ glyphMin=Math.min(glyphMin,x+glyph.bbox.minX*wordmarkScale);
+ glyphMax=Math.max(glyphMax,x+glyph.bbox.maxX*wordmarkScale);
+ glyphX+=pos.xAdvance*wordmarkScale+wordmarkTrack;
+ return '<path transform="translate('+x+' '+(-pos.yOffset*wordmarkScale)+') scale('+wordmarkScale+' '+(-wordmarkScale)+')" d="'+glyph.path.toSVG()+'"/>';
+}).join('');
+if(!wordmarkPaths.includes('d="M')||!Number.isFinite(glyphMin)||!Number.isFinite(glyphMax))throw Error('Space Grotesk outline render failed');
+const wordmark='<g fill="#365d9b" transform="translate('+(600-(glyphMin+glyphMax)/2)+' 350)">'+wordmarkPaths+'</g>';
+const previewOverlay=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#172348" opacity=".28"/><rect x="150" y="106" width="900" height="418" rx="5" fill="#fffaf2"/><rect x="166" y="122" width="868" height="386" rx="2" fill="none" stroke="#172348" stroke-width="2"/>'+wordmark+'<path d="M510 396H690" stroke="#172348" stroke-width="2"/><rect x="594" y="390" width="12" height="12" fill="#d52d3a"/></svg>');
+await sharp(previewPattern).composite([{input:previewOverlay}]).jpeg({quality:87,mozjpeg:true}).toFile(path.join(path.dirname(natalieOut),'share-preview-v3.jpg'));
 await sharp(path.join(dist,'favicon.svg')).resize(180,180).png().toFile(path.join(path.dirname(natalieOut),'apple-touch-icon.png'));
 
 
