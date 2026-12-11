@@ -3,7 +3,8 @@
   "private": true,
   "version": "0.2.0",
   "dependencies": {
-    "@vercel/blob": "2.7.0"
+    "@vercel/blob": "2.7.0",
+    "sharp": "0.34.3"
   },
   "type": "module"
 }
