@@ -235,10 +235,10 @@ await fs.copyFile(path.join(path.dirname(natalieOut),'apple-touch-icon.png'),pat
 if(/<img\b[^>]*src="https:/g.test(seanHTML))throw Error('Seán dashboard contains external image hotlinks');
 console.log('Seán author dashboard ready');
 // John's creative brief: reuse validated artwork and cache new publisher references.
-const johnOut=path.join(dist,'partners/john-ryan-8m4q7v2k/index.html');
+const johnOut=path.join(dist,'partners/significant-other-8m4q7v2k/index.html');
 const johnAssets=path.join(path.dirname(johnOut),'images');
 await fs.mkdir(johnAssets,{recursive:true});
-let johnHTML=await fs.readFile(path.join(root,'steelebird/partners/john-ryan-8m4q7v2k/index.html'),'utf8');
+let johnHTML=(await fs.readFile(path.join(root,'steelebird/partners/john-ryan-8m4q7v2k/index.html'),'utf8')).replaceAll('/partners/john-ryan-8m4q7v2k/','/partners/significant-other-8m4q7v2k/');
 const johnReport=[];
 const johnTags=[...johnHTML.matchAll(/<img\b[^>]*>/g)].map(x=>x[0]).filter(t=>/\bsrc="https:\/\//.test(t));
 // Fetch authentic screenshots from Apple's public product listings, not generated interface mockups.
