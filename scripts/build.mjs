@@ -210,6 +210,30 @@ await fs.writeFile(path.join(natalieAssets,'status.json'),JSON.stringify(assetRe
 console.log('Natalie image cache:',assetReport.filter(a=>a.status==='local').length,'local,',assetReport.filter(a=>a.status!=='local').length,'remote fallbacks');
 
 
+// Author dashboard: copy the verified portfolio assets into a separate author-specific folder.
+const seanFrom=path.join(root,'steelebird/partners/sean-farrell-7k4m9q2v/index.html');
+const seanOut=path.join(dist,'partners/sean-farrell-7k4m9q2v/index.html');
+const seanAssets=path.join(path.dirname(seanOut),'images');
+await fs.mkdir(seanAssets,{recursive:true});
+let seanHTML=await fs.readFile(seanFrom,'utf8');
+for(const m of [...seanHTML.matchAll(/<img\b[^>]*>/g)]){
+ const tag=m[0];if(!/\bsrc="https:\/\//.test(tag))continue;
+ const alt=decodeHTML(tag.match(/\balt="([^"]+)"/)?.[1]||'');
+ const local=assetReport.find(x=>x.alt===alt&&x.status==='local');
+ if(local){
+  await fs.copyFile(path.join(natalieAssets,local.file),path.join(seanAssets,local.file));
+  seanHTML=seanHTML.replace(tag,tag.replace(/\bsrc="[^"]+"/,'src="images/'+local.file+'"').replace(/>$/,' decoding="async">'));
+ }else{
+  console.log('Missing Seán portfolio asset:',alt);
+  if(tag.includes('class="headshot"'))seanHTML=seanHTML.replace(tag,'').replace('designer-intro has-portrait','designer-intro');
+  else seanHTML=seanHTML.replace(tag,'<span class="case-wordmark">'+alt.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>');
+ }
+}
+await fs.writeFile(seanOut,seanHTML);
+await fs.copyFile(path.join(path.dirname(natalieOut),'share-preview-v3.jpg'),path.join(path.dirname(seanOut),'share-preview.jpg'));
+await fs.copyFile(path.join(path.dirname(natalieOut),'apple-touch-icon.png'),path.join(path.dirname(seanOut),'apple-touch-icon.png'));
+if(/<img\b[^>]*src="https:/g.test(seanHTML))throw Error('Seán dashboard contains external image hotlinks');
+console.log('Seán author dashboard ready');
 // Fail the build if a catalog page references an asset that was not published.
 for(const catalogOut of [janineOut,helenOut]){
 const janineHtml=await fs.readFile(catalogOut,'utf8');
