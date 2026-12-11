@@ -73,6 +73,100 @@ const natalieOut=path.join(dist,'partners/natalie-six-weeks-6v9q3k8m/index.html'
 await fs.mkdir(path.dirname(natalieOut),{recursive:true});
 await fs.copyFile(natalieFrom,natalieOut);
 
+/* Cache Natalie portal artwork at build time, so browsers don't depend on hotlinks. */
+const natalieAssets=path.join(path.dirname(natalieOut),'images');
+await fs.mkdir(natalieAssets,{recursive:true});
+let natalieHTML=await fs.readFile(natalieOut,'utf8');
+const decodeHTML=s=>s.replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"');
+const imageHeaders={'user-agent':'Mozilla/5.0 (compatible; Steelebird asset build)','accept':'image/jpeg,image/png,image/webp,image/gif,image/avif,image/*;q=0.8,*/*;q=0.5'};
+const alternativePages={
+ 'Line, existing edition':['https://tramppress.com/product/line/'],
+ 'Tidings: An Anthology of New Irish Christmas Stories, existing edition':['https://www.lilliputpress.ie/products/tidings-an-anthology-of-new-irish-christmas-stories'],
+ 'Youth & Once Upon a Time in Dublin, existing edition':['https://www.lilliputpress.ie/products/youth'],
+ 'Rush Hour — Italian edition':['https://www.ibs.it/ora-di-punta-indagine-al-libro-nora-venturini/e/9788804678847','https://www.libreriauniversitaria.it/ora-punta-indagine-volante-venturini/libro/9788804678847'],
+ 'The Employee':['https://www.feltrinellieditore.it/opera/il-dipendente-1/','https://www.ibs.it/dipendente-libro-sebastiano-nata/e/9788807899508'],
+ 'San Patricio’s Battalion':['https://www.feltrinellieditore.it/opera/quelli-del-san-patricio/','https://www.ibs.it/quelli-del-san-patricio-libro-pino-cacucci/e/9788807890253'],
+ 'The Proxy War — Korean edition':['https://www.yes24.com/product/goods/140201564'],
+ 'When We Were Fireflies, existing edition':['https://masobebooks.com/ng/book/when-we-were-fireflies/'],
+ 'Sold Out':['https://dribbble.com/shots/23343201-Sold-Out-Branded-Illustration'],
+ 'Mulligan’s Grooming Co.':['https://dribbble.com/shots/24597947-Mulligan-s-Grooming-Co-Logo-System']
+};
+const alternativeImages={
+ 'Line, existing edition':['https://i0.wp.com/tramppress.com/wp-content/uploads/2021/04/9781916291430.jpg?fit=320%2C500&ssl=1'],
+ 'Bob Dylan: Things Have Changed, existing edition':['https://images.penguinrandomhouse.com/cover/9781685892258'],
+ 'San Patricio’s Battalion':['https://www.ibs.it/images/9788807890253_0_0_536_0_75.jpg','https://covers.openlibrary.org/b/isbn/9788807031458-L.jpg?default=false'],
+ 'Rush Hour — Italian edition':['https://covers.openlibrary.org/b/isbn/9788804678847-L.jpg?default=false'],
+ 'The Employee':['https://covers.openlibrary.org/b/isbn/9788807899508-L.jpg?default=false'],
+ 'Tidings: An Anthology of New Irish Christmas Stories, existing edition':['https://covers.openlibrary.org/b/isbn/9781843518952-L.jpg?default=false'],
+ 'The Proxy War — Korean edition':['https://image.yes24.com/goods/140201564/XL']
+};
+function imageExt(b){
+ if(b.length<1500)return null;
+ if(b[0]===255&&b[1]===216&&b[2]===255)return 'jpg';
+ if(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&b.readUInt32BE(16)>40&&b.readUInt32BE(20)>40)return 'png';
+ if(b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP')return 'webp';
+ if(/^GIF8[79]a$/.test(b.toString('ascii',0,6))&&b.readUInt16LE(6)>40&&b.readUInt16LE(8)>40)return 'gif';
+ if(b.toString('ascii',4,8)==='ftyp'&&/avif|avis/.test(b.toString('ascii',8,16)))return 'avif';
+ return null;
+}
+async function downloadImage(url){
+ const res=await fetch(url,{headers:imageHeaders,redirect:'follow',signal:AbortSignal.timeout(6500)});
+ if(!res.ok)throw Error('HTTP '+res.status);
+ const len=Number(res.headers.get('content-length')||0);if(len>12000000)throw Error('oversize');
+ const b=Buffer.from(await res.arrayBuffer());const ext=imageExt(b);
+ if(!ext||b.length>12000000)throw Error('not usable image');
+ return {b,ext};
+}
+async function pageImages(url){
+ try{
+ const r=await fetch(url,{headers:{'user-agent':imageHeaders['user-agent'],accept:'text/html'},signal:AbortSignal.timeout(6500)});
+ if(!r.ok)return [];
+ const h=await r.text();const out=[];
+ for(const m of h.matchAll(/<meta\b[^>]*>/gi)){
+  const t=m[0];if(!/(?:property|name)\s*=\s*["'](?:og:image(?::url)?|twitter:image)["']/i.test(t))continue;
+  const a=t.match(/\bcontent\s*=\s*["']([^"']+)["']/i);
+  if(a)out.push(new URL(decodeHTML(a[1]),r.url).href);
+ }
+ return out;
+ }catch{return []}
+}
+const tags=[...natalieHTML.matchAll(/<img\b[^>]*>/g)].map(x=>x[0]);
+const remote=tags.filter(t=>/\bsrc="https:\/\//.test(t));const assetReport=[];const replacements=new Map();
+let imageCursor=0;
+async function cacheWorker(){
+ while(imageCursor<remote.length){
+  const i=imageCursor++,tag=remote[i],src=decodeHTML(tag.match(/\bsrc="([^"]+)"/)[1]),alt=decodeHTML(tag.match(/\balt="([^"]+)"/)?.[1]||'image');
+  const name=String(i+1).padStart(2,'0')+'-'+alt.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,58);
+  let found=null,lastError='';
+  const candidates=[src,...(alternativeImages[alt]||[])];
+  if(alt==='San Patricio’s Battalion')candidates.reverse(); // avoid original back-cover thumbnail
+  for(const candidate of [...new Set(candidates)]){
+   try{found=await downloadImage(candidate);break}catch(e){lastError=String(e.message||e)}
+  }
+  if(!found)for(const page of alternativePages[alt]||[]){
+   for(const candidate of await pageImages(page)){try{found=await downloadImage(candidate);break}catch(e){lastError=String(e.message||e)}}
+   if(found)break;
+  }
+  if(found){
+   const file=name+'.'+found.ext;await fs.writeFile(path.join(natalieAssets,file),found.b);
+   replacements.set(tag,tag.replace(/\bsrc="[^"]+"/,'src="images/'+file+'"').replace(/\sloading="lazy"/g,'')+'');
+   assetReport.push({alt,status:'local',file,bytes:found.b.length});
+  }else{
+   replacements.set(tag,tag.replace(/\sloading="lazy"/g,'').replace(/>$/,' referrerpolicy="no-referrer">'));
+   assetReport.push({alt,status:'remote-fallback',error:lastError});
+  }
+ }
+}
+await Promise.all(Array.from({length:8},cacheWorker));
+for(const [oldTag,newTag] of replacements)natalieHTML=natalieHTML.replace(oldTag,newTag);
+natalieHTML=natalieHTML.replace(/<img\b[^>]*>/g,t=>t.replace(/\sloading="lazy"/g,'').replace(/>$/, ' loading="eager" decoding="async">'));
+natalieHTML=natalieHTML.replace("document.querySelectorAll('.visual-frame img,.book-img img').forEach(img=>{const fail=()=>{img.parentElement.classList.add('broken');img.remove()};img.addEventListener('error',fail,{once:true});if(img.complete&&!img.naturalWidth)fail()});", "document.querySelectorAll('main img').forEach(img=>{const fail=()=>{const parent=img.parentElement;if(parent.classList.contains('broken'))return;parent.classList.add('broken');if(parent.classList.contains('designer-intro')){parent.classList.remove('has-portrait');img.hidden=true;return;}img.style.display='none';if(!parent.querySelector('.fallback')){const span=document.createElement('span');span.className='fallback';span.textContent=img.alt;parent.appendChild(span);}};img.addEventListener('error',fail,{once:true});if(img.complete&&img.naturalWidth===0)fail();});");
+natalieHTML=natalieHTML.replace('</style>','.spot-covers figure.broken,.trilogy-covers.broken{min-height:90px}.spot-covers .fallback,.trilogy-covers .fallback{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.headshot[hidden]{display:none}.track{-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}</style>');
+await fs.writeFile(natalieOut,natalieHTML);
+await fs.writeFile(path.join(natalieAssets,'status.json'),JSON.stringify(assetReport.sort((a,b)=>a.alt.localeCompare(b.alt))));
+console.log('Natalie image cache:',assetReport.filter(a=>a.status==='local').length,'local,',assetReport.filter(a=>a.status!=='local').length,'remote fallbacks');
+
+
 // Fail the build if a catalog page references an asset that was not published.
 for(const catalogOut of [janineOut,helenOut]){
 const janineHtml=await fs.readFile(catalogOut,'utf8');
