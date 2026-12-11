@@ -234,6 +234,39 @@ await fs.copyFile(path.join(path.dirname(natalieOut),'share-preview-v3.jpg'),pat
 await fs.copyFile(path.join(path.dirname(natalieOut),'apple-touch-icon.png'),path.join(path.dirname(seanOut),'apple-touch-icon.png'));
 if(/<img\b[^>]*src="https:/g.test(seanHTML))throw Error('Seán dashboard contains external image hotlinks');
 console.log('Seán author dashboard ready');
+// John's creative brief: reuse validated artwork and cache new publisher references.
+const johnOut=path.join(dist,'partners/john-ryan-8m4q7v2k/index.html');
+const johnAssets=path.join(path.dirname(johnOut),'images');
+await fs.mkdir(johnAssets,{recursive:true});
+let johnHTML=await fs.readFile(path.join(root,'steelebird/partners/john-ryan-8m4q7v2k/index.html'),'utf8');
+const johnReport=[];
+const johnTags=[...johnHTML.matchAll(/<img\b[^>]*>/g)].map(x=>x[0]).filter(t=>/\bsrc="https:\/\//.test(t));
+const johnReplacements=await Promise.all(johnTags.map(async(tag,i)=>{
+ const src=decodeHTML(tag.match(/\bsrc="([^"]+)"/)[1]),alt=decodeHTML(tag.match(/\balt="([^"]+)"/)?.[1]||'image');
+ const fileBase=String(i+1).padStart(2,'0')+'-'+alt.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,48);
+ try {
+ const cached=assetReport.find(a=>a.alt===alt&&a.status==='local');
+ let input;
+ if(cached)input=await fs.readFile(path.join(natalieAssets,cached.file));
+ else{
+  const urls=tag.includes('data-page-image')?await pageImages(src):[src];
+  for(const url of urls){try{const found=await downloadImage(url);input=found.b;break}catch(e){}}
+  if(!input)throw Error('No image available');
+ }
+ const file=fileBase+'.webp';
+ await sharp(input,{animated:false}).resize({width:950,height:950,fit:'inside',withoutEnlargement:true}).webp({quality:84}).toFile(path.join(johnAssets,file));
+ johnReport.push({alt,status:'local',file});
+ return [tag,tag.replace(/\bsrc="[^"]+"/,'src="images/'+file+'"').replace(/ data-page-image="true"/,'').replace(/>$/,' decoding="async">')];
+ }catch(e){johnReport.push({alt,status:'unavailable',error:String(e.message)});return [tag,'<span class="reference-unavailable">'+alt.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>'];}
+}));
+for(const [oldTag,newTag] of johnReplacements)johnHTML=johnHTML.replace(oldTag,newTag);
+johnHTML=johnHTML.replace('</style>','.reference-unavailable{font-size:11px;text-align:center;flex:1;color:var(--muted);overflow-wrap:anywhere;padding:5px}</style>');
+await fs.writeFile(johnOut,johnHTML);
+await fs.writeFile(path.join(johnAssets,'status.json'),JSON.stringify(johnReport));
+await fs.copyFile(path.join(path.dirname(natalieOut),'share-preview-v3.jpg'),path.join(path.dirname(johnOut),'share-preview.jpg'));
+await fs.copyFile(path.join(path.dirname(natalieOut),'apple-touch-icon.png'),path.join(path.dirname(johnOut),'apple-touch-icon.png'));
+if(/<img\b[^>]*src="https:/g.test(johnHTML))throw Error('John portal has hotlinks');
+console.log('John portal image report:',johnReport.filter(a=>a.status==='local').length,'cached;',johnReport.filter(a=>a.status!=='local').length,'unavailable');
 // Fail the build if a catalog page references an asset that was not published.
 for(const catalogOut of [janineOut,helenOut]){
 const janineHtml=await fs.readFile(catalogOut,'utf8');
