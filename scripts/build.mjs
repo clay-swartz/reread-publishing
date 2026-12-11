@@ -81,6 +81,9 @@ const decodeHTML=s=>s.replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace
 const imageHeaders={'user-agent':'Mozilla/5.0 (compatible; Steelebird asset build)','accept':'image/jpeg,image/png,image/webp,image/gif,image/avif,image/*;q=0.8,*/*;q=0.5'};
 const alternativePages={
  'Line, existing edition':['https://tramppress.com/product/line/'],
+ 'Tasmakat':['https://www.fantasticfiction.com/n/rachel-neumeier/tasmakat.htm','https://www.abebooks.com/9798386597498/Tasmakat-Neumeier-Rachel/plp'],
+ 'The Bentway':['https://significantother.ca/work/igniting-the-urban-imagination','https://rgd.ca/articles/significant-other-develops-a-future-ready-website-for-the-bentway'],
+ 'Raw Signal Group':['https://significantother.ca/work/built-to-build-better-bosses/','https://officebureau.ca/work/built-to-build-better-bosses/'],
  'Tidings: An Anthology of New Irish Christmas Stories, existing edition':['https://www.lilliputpress.ie/products/tidings-an-anthology-of-new-irish-christmas-stories'],
  'Youth & Once Upon a Time in Dublin, existing edition':['https://www.lilliputpress.ie/products/youth'],
  'Rush Hour — Italian edition':['https://www.ibs.it/ora-di-punta-indagine-al-libro-nora-venturini/e/9788804678847','https://www.libreriauniversitaria.it/ora-punta-indagine-volante-venturini/libro/9788804678847'],
@@ -92,6 +95,8 @@ const alternativePages={
  'Mulligan’s Grooming Co.':['https://dribbble.com/shots/24597947-Mulligan-s-Grooming-Co-Logo-System']
 };
 const alternativeImages={
+ 'Tasmakat':['https://covers.openlibrary.org/b/isbn/9798386597498-L.jpg?default=false','https://www.rachelneumeier.com/wp-content/uploads/Tasmakat-eBook-1.jpg'],
+ 'The Bentway':['https://craft-cms-s3.s3.amazonaws.com/assets/images/articles/Header%20Images/_metaImage/thebentwayframe_1.jpg'],
  'Line, existing edition':['https://i0.wp.com/tramppress.com/wp-content/uploads/2021/04/9781916291430.jpg?fit=320%2C500&ssl=1'],
  'Bob Dylan: Things Have Changed, existing edition':['https://images.penguinrandomhouse.com/cover/9781685892258'],
  'San Patricio’s Battalion':['https://www.ibs.it/images/9788807890253_0_0_536_0_75.jpg','https://covers.openlibrary.org/b/isbn/9788807031458-L.jpg?default=false'],
@@ -130,6 +135,8 @@ async function pageImages(url){
  return out;
  }catch{return []}
 }
+// Keep one static AZURE example instead of loading a ten-megabyte animated GIF.
+natalieHTML=natalieHTML.replace(/<article class="visual-card">(?:(?!<\/article>)[\s\S])*?AZ-LaunchVideo-Gallery\.gif(?:(?!<\/article>)[\s\S])*?<\/article>/,'');
 const tags=[...natalieHTML.matchAll(/<img\b[^>]*>/g)].map(x=>x[0]);
 const remote=tags.filter(t=>/\bsrc="https:\/\//.test(t));const assetReport=[];const replacements=new Map();
 let imageCursor=0;
@@ -159,8 +166,8 @@ async function cacheWorker(){
 }
 await Promise.all(Array.from({length:8},cacheWorker));
 for(const [oldTag,newTag] of replacements)natalieHTML=natalieHTML.replace(oldTag,newTag);
-natalieHTML=natalieHTML.replace(/<img\b[^>]*>/g,t=>t.replace(/\sloading="lazy"/g,'').replace(/>$/, ' loading="eager" decoding="async">'));
-natalieHTML=natalieHTML.replace("document.querySelectorAll('.visual-frame img,.book-img img').forEach(img=>{const fail=()=>{img.parentElement.classList.add('broken');img.remove()};img.addEventListener('error',fail,{once:true});if(img.complete&&!img.naturalWidth)fail()});", "document.querySelectorAll('main img').forEach(img=>{const fail=()=>{const parent=img.parentElement;if(parent.classList.contains('broken'))return;parent.classList.add('broken');if(parent.classList.contains('designer-intro')){parent.classList.remove('has-portrait');img.hidden=true;return;}img.style.display='none';if(!parent.querySelector('.fallback')){const span=document.createElement('span');span.className='fallback';span.textContent=img.alt;parent.appendChild(span);}};img.addEventListener('error',fail,{once:true});if(img.complete&&img.naturalWidth===0)fail();});");
+natalieHTML=natalieHTML.replace(/<img\b[^>]*>/g,(t,i)=>t.replace(/\sloading="(?:lazy|eager)"/g,'').replace(/>$/, ' loading="'+(i<10000?'eager':'lazy')+'" decoding="async">'));
+natalieHTML=natalieHTML.replace("document.querySelectorAll('.visual-frame img,.book-img img').forEach(img=>{const fail=()=>{img.parentElement.classList.add('broken');img.remove()};img.addEventListener('error',fail,{once:true});if(img.complete&&!img.naturalWidth)fail()});", "document.querySelectorAll('main img').forEach(img=>{const fail=()=>{const parent=img.parentElement;if(parent.classList.contains('broken'))return;parent.classList.add('broken');if(parent.classList.contains('designer-intro')){parent.classList.remove('has-portrait');img.hidden=true;return;}img.style.display='none';if(!parent.querySelector('.fallback')){const span=document.createElement('span');span.className='fallback';span.textContent=img.alt;parent.appendChild(span);}};img.addEventListener('error',fail,{once:true});if(img.complete&&img.naturalWidth===0&&img.loading!=='lazy')fail();});");
 natalieHTML=natalieHTML.replace('</style>','.spot-covers figure.broken,.trilogy-covers.broken{min-height:90px}.spot-covers .fallback,.trilogy-covers .fallback{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.headshot[hidden]{display:none}.track{-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}</style>');
 await fs.writeFile(natalieOut,natalieHTML);
 await fs.writeFile(path.join(natalieAssets,'status.json'),JSON.stringify(assetReport.sort((a,b)=>a.alt.localeCompare(b.alt))));
