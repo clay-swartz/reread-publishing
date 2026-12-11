@@ -261,6 +261,16 @@
       "source": "/partners/michele-morimier-7p4q/",
       "destination": "/partners/michele-mortimer-7p4q/",
       "permanent": true
+    },
+    {
+      "source": "/partners/john-ryan-8m4q7v2k",
+      "destination": "/partners/significant-other-8m4q7v2k/",
+      "permanent": true
+    },
+    {
+      "source": "/partners/john-ryan-8m4q7v2k/",
+      "destination": "/partners/significant-other-8m4q7v2k/",
+      "permanent": true
     }
   ]
 }
