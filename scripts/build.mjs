@@ -72,6 +72,13 @@ const natalieFrom=path.join(root,'steelebird/partners/natalie-six-weeks-6v9q3k8m
 const natalieOut=path.join(dist,'partners/natalie-six-weeks-6v9q3k8m/index.html');
 await fs.mkdir(path.dirname(natalieOut),{recursive:true});
 await fs.copyFile(natalieFrom,natalieOut);
+const sharp=(await import('sharp')).default;
+// Match the portal's existing endpaper, navy and cream identity.
+const previewPattern=await sharp(path.join(dist,'endpapers/collection/03-ebony-marble.webp')).resize(1200,630,{fit:'cover'}).png().toBuffer();
+const previewOverlay=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#172348" opacity=".28"/><rect x="150" y="106" width="900" height="418" rx="5" fill="#fffaf2"/><rect x="166" y="122" width="868" height="386" rx="2" fill="none" stroke="#172348" stroke-width="2"/><text x="600" y="350" font-family="Arial, DejaVu Sans, sans-serif" font-weight="bold" font-size="138" letter-spacing="-8" text-anchor="middle" fill="#365d9b">Steelebird</text><path d="M510 396H690" stroke="#172348" stroke-width="2"/><rect x="594" y="390" width="12" height="12" fill="#d52d3a"/></svg>');
+await sharp(previewPattern).composite([{input:previewOverlay}]).jpeg({quality:87,mozjpeg:true}).toFile(path.join(path.dirname(natalieOut),'share-preview.jpg'));
+await sharp(path.join(dist,'favicon.svg')).resize(180,180).png().toFile(path.join(path.dirname(natalieOut),'apple-touch-icon.png'));
+
 
 /* Cache Natalie portal artwork at build time, so browsers don't depend on hotlinks. */
 const natalieAssets=path.join(path.dirname(natalieOut),'images');
