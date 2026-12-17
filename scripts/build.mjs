@@ -67,6 +67,10 @@ const lineFrom=path.join(root,'steelebird/partners/niall-bourke-line-9m4q7c2v/in
 const lineOut=path.join(dist,'partners/niall-bourke-line-9m4q7c2v/index.html');
 await fs.mkdir(path.dirname(lineOut),{recursive:true});
 await fs.copyFile(lineFrom,lineOut);
+const gabrielFrom=path.join(root,'steelebird/partners/gabriel-fulcher-8q3m7v2k/index.html');
+const gabrielOut=path.join(dist,'partners/gabriel-fulcher-8q3m7v2k/index.html');
+await fs.mkdir(path.dirname(gabrielOut),{recursive:true});
+await fs.copyFile(gabrielFrom,gabrielOut);
 
 const natalieFrom=path.join(root,'steelebird/partners/natalie-six-weeks-6v9q3k8m/index.html');
 const natalieOut=path.join(dist,'partners/natalie-six-weeks-6v9q3k8m/index.html');
